@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>家計簿アプリ</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, sans-serif;
+      background: #f5f5f5;
+      color: #333;
+    }
+
+    header {
+      background: #4CAF50;
+      color: white;
+      text-align: center;
+      padding: 20px;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .balance-box {
+      background: white;
+      margin: 16px;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .balance-box .label { font-size: 14px; color: #888; }
+    .balance-box .amount { font-size: 36px; font-weight: bold; margin-top: 8px; }
+
+    .summary {
+      display: flex;
+      margin: 0 16px 16px;
+      gap: 12px;
+    }
+
+    .summary-item {
+      flex: 1;
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .summary-item .label { font-size: 13px; color: #888; }
+    .summary-item .amount { font-size: 22px; font-weight: bold; margin-top: 6px; }
+    .income { color: #4CAF50; }
+    .expense { color: #f44336; }
+
+    .form-box {
+      background: white;
+      margin: 0 16px 16px;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .form-box h2 { font-size: 16px; margin-bottom: 14px; }
+
+    .form-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    select, input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      background: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    button:active { background: #388E3C; }
+
+    .list-box {
+      background: white;
+      margin: 0 16px 32px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+
+    .list-box h2 { font-size: 16px; padding: 16px 20px 12px; border-bottom: 1px solid #eee; }
+
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .item:last-child { border-bottom: none; }
+    .item .name { font-size: 15px; }
+    .item .date { font-size: 12px; color: #aaa; margin-top: 2px; }
+    .item .amount { font-size: 17px; font-weight: bold; }
+
+    .empty { text-align: center; color: #aaa; padding: 30px; }
+  </style>
+</head>
+<body>
+
+<header>💰 家計簿</header>
+
+<div class="balance-box">
+  <div class="label">残高</div>
+  <div class="amount" id="balance">¥0</div>
+</div>
+
+<div class="summary">
+  <div class="summary-item">
+    <div class="label">収入</div>
+    <div class="amount income" id="total-income">¥0</div>
+  </div>
+  <div class="summary-item">
+    <div class="label">支出</div>
+    <div class="amount expense" id="total-expense">¥0</div>
+  </div>
+</div>
+
+<div class="form-box">
+  <h2>追加する</h2>
+  <div class="form-row">
+    <select id="type">
+      <option value="income">収入</option>
+      <option value="expense">支出</option>
+    </select>
+    <select id="category">
+      <option>食費</option>
+      <option>交通費</option>
+      <option>給与</option>
+      <option>娯楽</option>
+      <option>その他</option>
+    </select>
+  </div>
+  <div class="form-row">
+    <input type="text" id="name" placeholder="内容（例：ランチ）">
+    <input type="number" id="amount" placeholder="金額">
+  </div>
+  <button onclick="addItem()">追加</button>
+</div>
+
+<div class="list-box">
+  <h2>履歴</h2>
+  <div id="list"><div class="empty">まだ記録がありません</div></div>
+</div>
+
+<script>
+  let items = JSON.parse(localStorage.getItem('kakeibo') || '[]');
+
+  function render() {
+    let income = 0, expense = 0;
+    items.forEach(i => {
+      if (i.type === 'income') income += i.amount;
+      else expense += i.amount;
+    });
+
+    document.getElementById('total-income').textContent = '¥' + income.toLocaleString();
+    document.getElementById('total-expense').textContent = '¥' + expense.toLocaleString();
+    document.getElementById('balance').textContent = '¥' + (income - expense).toLocaleString();
+
+    const list = document.getElementById('list');
+    if (items.length === 0) {
+      list.innerHTML = '<div class="empty">まだ記録がありません</div>';
+      return;
+    }
+
+    list.innerHTML = [...items].reverse().map(i => `
+      <div class="item">
+        <div>
+          <div class="name">${i.category}｜${i.name}</div>
+          <div class="date">${i.date}</div>
+        </div>
+        <div class="amount ${i.type === 'income' ? 'income' : 'expense'}">
+          ${i.type === 'income' ? '+' : '-'}¥${i.amount.toLocaleString()}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function addItem() {
+    const name = document.getElementById('name').value.trim();
+    const amount = parseInt(document.getElementById('amount').value);
+    const type = document.getElementById('type').value;
+    const category = document.getElementById('category').value;
+
+    if (!name || !amount || amount <= 0) {
+      alert('内容と金額を入力してください');
+      return;
+    }
+
+    const today = new Date().toLocaleDateString('ja-JP');
+    items.push({ name, amount, type, category, date: today });
+    localStorage.setItem('kakeibo', JSON.stringify(items));
+
+    document.getElementById('name').value = '';
+    document.getElementById('amount').value = '';
+    render();
+  }
+
+  render();
+</script>
+</body>
+</html>
